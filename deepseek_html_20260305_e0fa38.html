@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>ТеплоКальк | Расчет системы теплоснабжения</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+        }
+
+        :root {
+            --primary: #00ffff;
+            --primary-dark: #0066ff;
+            --bg-dark: #0a1120;
+            --bg-card: rgba(18, 25, 40, 0.95);
+            --text-primary: #ffffff;
+            --text-secondary: #a0b0c0;
+            --border-glow: rgba(0, 255, 255, 0.2);
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-dark) 0%, #1a2639 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        }
+
+        .container {
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: clamp(20px, 5vw, 40px);
+            border: 1px solid var(--border-glow);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        /* Шапка */
+        .header {
+            padding: clamp(15px, 4vw, 30px) clamp(20px, 5vw, 40px);
+            background: linear-gradient(90deg, #0f1a2b, #1a2a3f);
+            border-bottom: 2px solid var(--primary);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header h1 {
+            color: var(--text-primary);
+            font-size: clamp(20px, 5vw, 28px);
+            font-weight: 400;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header h1::before {
+            content: '⚡';
+            color: var(--primary);
+            font-size: clamp(24px, 6vw, 32px);
+        }
+
+        .badge {
+            background: rgba(0, 255, 255, 0.1);
+            color: var(--primary);
+            padding: 8px clamp(12px, 3vw, 20px);
+            border-radius: 100px;
+            border: 1px solid var(--primary);
+            font-size: clamp(12px, 3vw, 14px);
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+
+        /* Основной контент - адаптивная сетка */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1.8fr;
+            gap: clamp(15px, 3vw, 30px);
+            padding: clamp(20px, 4vw, 40px);
+        }
+
+        /* Мобильная версия */
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+                padding: 15px;
+            }
+            
+            body {
+                padding: 10px;
+                align-items: stretch;
+            }
+        }
+
+        /* Панели */
+        .input-panel, .results-panel {
+            background: rgba(10, 20, 30, 0.6);
+            border-radius: clamp(20px, 4vw, 30px);
+            padding: clamp(20px, 4vw, 30px);
+            border: 1px solid rgba(0, 255, 255, 0.15);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        .section-title {
+            color: var(--primary);
+            font-size: clamp(16px, 4vw, 18px);
+            font-weight: 400;
+            letter-spacing: 2px;
+            margin-bottom: clamp(15px, 4vw, 25px);
+            text-transform: uppercase;
+            border-bottom: 1px solid rgba(0, 255, 255, 0.3);
+            padding-bottom: 10px;
+        }
+
+        /* Поля ввода */
+        .input-group {
+            margin-bottom: clamp(15px, 3vw, 20px);
+        }
+
+        .input-group label {
+            display: block;
+            color: var(--text-secondary);
+            font-size: clamp(13px, 3.5vw, 14px);
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: clamp(12px, 3.5vw, 14px) clamp(14px, 4vw, 18px);
+            color: var(--text-primary);
+            font-size: clamp(14px, 3.8vw, 16px);
+            transition: all 0.3s ease;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.2);
+        }
+
+        /* Увеличиваем область нажатия на мобильных */
+        @media (max-width: 768px) {
+            .input-group input, .input-group select {
+                padding: 15px;
+                font-size: 16px; /* Предотвращаем зум на iOS */
+            }
+            
+            button, .report-btn, .download-btn {
+                min-height: 48px; /* Рекомендуемый размер для тач-целей */
+            }
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: clamp(10px, 2.5vw, 15px);
+        }
+
+        /* Кнопка расчета */
+        .calculate-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #00c8ff, var(--primary-dark));
+            border: none;
+            border-radius: 15px;
+            padding: clamp(15px, 4vw, 18px);
+            color: white;
+            font-size: clamp(16px, 4.5vw, 18px);
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 10px 20px -10px var(--primary-dark);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .calculate-btn:active {
+            transform: scale(0.98);
+            background: linear-gradient(135deg, var(--primary-dark), #00c8ff);
+        }
+
+        /* Тепловая нагрузка */
+        .heat-load {
+            background: linear-gradient(135deg, #1a2f3f, #0f1a2b);
+            border-radius: 20px;
+            padding: clamp(20px, 4vw, 25px);
+            margin-bottom: clamp(20px, 4vw, 30px);
+            border: 1px solid var(--primary);
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.1);
+        }
+
+        .heat-load-title {
+            color: var(--text-secondary);
+            font-size: clamp(12px, 3.2vw, 14px);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .heat-load-value {
+            display: flex;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .heat-load-value span:first-child {
+            color: var(--text-primary);
+            font-size: clamp(36px, 10vw, 48px);
+            font-weight: 300;
+            line-height: 1;
+        }
+
+        .heat-load-value span:last-child {
+            color: var(--primary);
+            font-size: clamp(16px, 4vw, 18px);
+        }
+
+        /* Сетка результатов */
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: clamp(12px, 3vw, 20px);
+            margin-bottom: clamp(20px, 4vw, 30px);
+        }
+
+        .result-card {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: clamp(15px, 3.5vw, 20px);
+            padding: clamp(15px, 3vw, 20px);
+            border: 1px solid rgba(0, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .result-card:active {
+            transform: scale(0.98);
+            border-color: var(--primary);
+        }
+
+        .result-card .label {
+            color: var(--text-secondary);
+            font-size: clamp(11px, 3vw, 13px);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .result-card .value {
+            color: var(--text-primary);
+            font-size: clamp(24px, 6vw, 28px);
+            font-weight: 300;
+            margin: 8px 0 4px;
+            line-height: 1.2;
+        }
+
+        .result-card .unit {
+            color: var(--primary);
+            font-size: clamp(12px, 3.2vw, 14px);
+        }
+
+        .result-card .detail {
+            color: #708090;
+            font-size: clamp(11px, 2.8vw, 12px);
+            margin-top: 8px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Разбивка затрат */
+        .cost-breakdown {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: clamp(10px, 2.5vw, 15px);
+            margin: 20px 0;
+        }
+
+        .cost-item {
+            text-align: center;
+            background: rgba(0, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 12px 5px;
+        }
+
+        .cost-item .amount {
+            color: var(--primary);
+            font-size: clamp(16px, 4vw, 20px);
+            font-weight: 300;
+            word-break: break-word;
+        }
+
+        .cost-item .desc {
+            color: #708090;
+            font-size: clamp(10px, 2.5vw, 12px);
+            margin-top: 5px;
+        }
+
+        /* Общая стоимость */
+        .total-cost {
+            background: linear-gradient(135deg, #00c8ff20, #0066ff20);
+            border-radius: 20px;
+            padding: clamp(20px, 4vw, 25px);
+            border: 2px solid var(--primary);
+            margin-top: 20px;
+        }
+
+        .total-cost .label {
+            color: var(--text-secondary);
+            font-size: clamp(14px, 3.5vw, 16px);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .total-cost .value {
+            color: var(--text-primary);
+            font-size: clamp(36px, 8vw, 48px);
+            font-weight: 300;
+            margin: 10px 0 5px;
+            line-height: 1.2;
+            word-break: break-word;
+        }
+
+        .total-cost .currency {
+            color: var(--primary);
+            font-size: clamp(20px, 5vw, 24px);
+        }
+
+        /* Кнопки отчетов */
+        .report-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: clamp(8px, 2vw, 15px);
+            margin: 20px 0;
+        }
+
+        .report-btn {
+            background: transparent;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 12px;
+            padding: clamp(10px, 3vw, 12px);
+            color: var(--text-primary);
+            font-size: clamp(12px, 3.2vw, 14px);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .report-btn:active {
+            background: rgba(0, 255, 255, 0.2);
+            transform: scale(0.95);
+        }
+
+        .report-btn i {
+            color: var(--primary);
+            font-size: clamp(16px, 4vw, 18px);
+        }
+
+        /* Модальное окно для мобильных */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #1a2639;
+            border-radius: 30px;
+            padding: clamp(20px, 5vw, 40px);
+            max-width: 1000px;
+            width: 95%;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid var(--primary);
+            box-shadow: 0 25px 50px -12px #000;
+            position: relative;
+            -webkit-overflow-scrolling: touch; /* Плавный скролл на iOS */
+        }
+
+        @media (max-width: 768px) {
+            .modal-content {
+                width: 100%;
+                height: 100%;
+                max-height: 100%;
+                border-radius: 0;
+                padding: 20px;
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(0, 255, 255, 0.3);
+        }
+
+        .modal-header h2 {
+            color: var(--primary);
+            font-size: clamp(18px, 4.5vw, 24px);
+            font-weight: 400;
+            letter-spacing: 2px;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: clamp(30px, 6vw, 40px);
+            cursor: pointer;
+            padding: 0 10px;
+            line-height: 1;
+        }
+
+        .close-modal:active {
+            color: var(--primary);
+        }
+
+        /* Параметры в отчете */
+        .report-params {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            padding: clamp(15px, 3vw, 20px);
+            margin-bottom: 20px;
+            border: 1px solid rgba(0, 255, 255, 0.2);
+        }
+
+        .params-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: clamp(10px, 2.5vw, 15px);
+        }
+
+        @media (max-width: 480px) {
+            .params-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .param-item {
+            display: flex;
+            flex-direction: column;
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .param-item span:last-child {
+            color: var(--primary);
+            font-size: 14px;
+            font-weight: 500;
+            margin-top: 3px;
+        }
+
+        /* Таблица отчета */
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            font-size: clamp(12px, 3vw, 14px);
+        }
+
+        .report-table th {
+            text-align: left;
+            color: var(--primary);
+            font-weight: 400;
+            padding: 12px 5px;
+            border-bottom: 1px solid rgba(0, 255, 255, 0.3);
+        }
+
+        .report-table td {
+            padding: 10px 5px;
+            color: var(--text-primary);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .report-table td:last-child {
+            color: var(--primary);
+            font-weight: 300;
+        }
+
+        @media (max-width: 768px) {
+            .report-table {
+                display: block;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            
+            .report-table th, .report-table td {
+                white-space: nowrap;
+            }
+        }
+
+        /* Кнопки скачивания */
+        .download-options {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .download-btn {
+            background: linear-gradient(135deg, #00c8ff, var(--primary-dark));
+            border: none;
+            border-radius: 12px;
+            padding: clamp(12px, 3.5vw, 14px) clamp(20px, 4vw, 25px);
+            color: white;
+            font-size: clamp(13px, 3.5vw, 14px);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 48px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .download-btn:active {
+            transform: scale(0.95);
+        }
+
+        .download-btn.secondary {
+            background: linear-gradient(135deg, #4a5568, #2d3748);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+        }
+
+        @media (max-width: 768px) {
+            .download-options {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .download-btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+
+        /* Футер */
+        .footer {
+            padding: clamp(15px, 4vw, 20px) clamp(20px, 5vw, 40px);
+            background: #0a121f;
+            border-top: 1px solid rgba(0, 255, 255, 0.1);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 10px;
+            color: #708090;
+            font-size: clamp(11px, 2.8vw, 12px);
+        }
+
+        /* Предотвращаем выделение при тапе */
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Убираем зум при фокусе на iOS */
+        @media screen and (-webkit-min-device-pixel-ratio:0) { 
+            select:focus, textarea:focus, input:focus {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>ТеплоКальк</h1>
+            <div class="badge">ИНЖИНИРИНГ</div>
+        </div>
+
+        <div class="main-content">
+            <!-- Левая панель - ввод данных -->
+            <div class="input-panel">
+                <div class="section-title">ПАРАМЕТРЫ</div>
+                
+                <div class="input-group">
+                    <label>Площадь дома (м²)</label>
+                    <input type="number" id="area" value="150" min="20" max="500" step="10">
+                </div>
+
+                <div class="input-row">
+                    <div class="input-group">
+                        <label>Высота (м)</label>
+                        <input type="number" id="height" value="2.7" min="2.2" max="4.0" step="0.1">
+                    </div>
+                    <div class="input-group">
+                        <label>Окна (шт)</label>
+                        <input type="number" id="windows" value="8" min="0" max="50">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>Утепление фасада</label>
+                    <select id="insulation">
+                        <option value="poor">Плохое</option>
+                        <option value="normal" selected>Среднее</option>
+                        <option value="good">Хорошее</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label>Тип радиаторов</label>
+                    <select id="radiator-type">
+                        <option value="aluminum">Алюминиевые</option>
+                        <option value="bimetallic" selected>Биметаллические</option>
+                        <option value="steel">Стальные</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label>Климат</label>
+                    <select id="climate">
+                        <option value="cold">Холодный</option>
+                        <option value="moderate" selected>Умеренный</option>
+                        <option value="warm">Теплый</option>
+                    </select>
+                </div>
+
+                <button class="calculate-btn" onclick="calculate()">
+                    РАССЧИТАТЬ
+                </button>
+            </div>
+
+            <!-- Правая панель - результаты -->
+            <div class="results-panel">
+                <div class="section-title">РЕЗУЛЬТАТЫ</div>
+                
+                <div class="heat-load">
+                    <div class="heat-load-title">Тепловая нагрузка</div>
+                    <div class="heat-load-value">
+                        <span id="heat-load">11.2</span>
+                        <span>кВт</span>
+                    </div>
+                </div>
+
+                <div class="results-grid">
+                    <div class="result-card">
+                        <div class="label">Тепловой насос</div>
+                        <div class="value" id="heat-pump-power">14</div>
+                        <div class="unit">кВт</div>
+                        <div class="detail" id="heat-pump-model">Mitsubishi</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="label">Радиаторы</div>
+                        <div class="value" id="radiators-count">8</div>
+                        <div class="unit">шт</div>
+                        <div class="detail" id="radiators-type">Биметалл</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="label">Трубы</div>
+                        <div class="value" id="pipes-length">85</div>
+                        <div class="unit">м</div>
+                        <div class="detail" id="pipes-detail">PPR 25 мм</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="label">Фитинги</div>
+                        <div class="value" id="fittings-count">42</div>
+                        <div class="unit">шт</div>
+                        <div class="detail" id="fittings-detail">Комплект</div>
+                    </div>
+                </div>
+
+                <div class="cost-breakdown">
+                    <div class="cost-item">
+                        <div class="amount" id="equipment-cost">450 000</div>
+                        <div class="desc">Оборудование</div>
+                    </div>
+                    <div class="cost-item">
+                        <div class="amount" id="materials-cost">185 000</div>
+                        <div class="desc">Материалы</div>
+                    </div>
+                    <div class="cost-item">
+                        <div class="amount" id="installation-cost">120 000</div>
+                        <div class="desc">Монтаж</div>
+                    </div>
+                </div>
+
+                <div class="total-cost">
+                    <div class="label">ИТОГО</div>
+                    <div class="value" id="total-cost">755 000 <span class="currency">₽</span></div>
+                </div>
+
+                <!-- Кнопки для работы с отчетом -->
+                <div class="report-buttons">
+                    <button class="report-btn" onclick="showDetailedReport()">
+                        <i>📋</i> Детали
+                    </button>
+                    <button class="report-btn" onclick="downloadPDF()">
+                        <i>📥</i> PDF
+                    </button>
+                    <button class="report-btn" onclick="downloadExcel()">
+                        <i>📊</i> Excel
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <span>© 2024 ТеплоКальк</span>
+            <span>СП 60.13330.2020</span>
+        </div>
+    </div>
+
+    <!-- Модальное окно -->
+    <div class="modal" id="reportModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>ДЕТАЛЬНЫЙ ОТЧЕТ</h2>
+                <button class="close-modal" onclick="closeModal()">&times;</button>
+            </div>
+            
+            <div class="report-params" id="reportParams"></div>
+
+            <table class="report-table">
+                <thead>
+                    <tr>
+                        <th>Наименование</th>
+                        <th>Кол-во</th>
+                        <th>Цена</th>
+                        <th>Сумма</th>
+                    </tr>
+                </thead>
+                <tbody id="reportBody"></tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="3"><strong>ИТОГО:</strong></td>
+                        <td id="reportTotal">0 ₽</td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <div class="download-options">
+                <button class="download-btn" onclick="downloadPDFFromModal()">
+                    📥 PDF
+                </button>
+                <button class="download-btn secondary" onclick="downloadExcelFromModal()">
+                    📊 Excel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <script>
+        // Функция расчета
+        function calculate() {
+            const area = parseFloat(document.getElementById('area').value) || 150;
+            const height = parseFloat(document.getElementById('height').value) || 2.7;
+            const windows = parseInt(document.getElementById('windows').value) || 8;
+            const insulation = document.getElementById('insulation').value;
+            const radiatorType = document.getElementById('radiator-type').value;
+            const climate = document.getElementById('climate').value;
+
+            const volume = area * height;
+
+            let lossCoefficient, insulationText;
+            switch(insulation) {
+                case 'poor': lossCoefficient = 0.15; insulationText = 'Плохое'; break;
+                case 'normal': lossCoefficient = 0.1; insulationText = 'Среднее'; break;
+                case 'good': lossCoefficient = 0.06; insulationText = 'Хорошее'; break;
+                default: lossCoefficient = 0.1; insulationText = 'Среднее';
+            }
+
+            let climateFactor, climateText;
+            switch(climate) {
+                case 'cold': climateFactor = 1.4; climateText = 'Холодный'; break;
+                case 'moderate': climateFactor = 1.0; climateText = 'Умеренный'; break;
+                case 'warm': climateFactor = 0.7; climateText = 'Теплый'; break;
+                default: climateFactor = 1.0; climateText = 'Умеренный';
+            }
+
+            const windowLoss = windows * 0.05;
+            let heatLoad = volume * lossCoefficient * climateFactor + windowLoss;
+            heatLoad = Math.round(heatLoad * 10) / 10;
+
+            let heatPumpPower = Math.ceil(heatLoad * 1.2 / 2) * 2;
+
+            let heatPumpModel, heatPumpCost;
+            if (heatPumpPower <= 10) { heatPumpModel = 'Mitsubishi 10kW'; heatPumpCost = 380000; }
+            else if (heatPumpPower <= 14) { heatPumpModel = 'Mitsubishi 14kW'; heatPumpCost = 450000; }
+            else if (heatPumpPower <= 18) { heatPumpModel = 'Vaillant 18kW'; heatPumpCost = 580000; }
+            else { heatPumpModel = 'Viessmann 22kW'; heatPumpCost = 720000; }
+
+            let radiatorsCount = Math.ceil(heatLoad / 1.5);
+            let radiatorsTypeText, radiatorUnitPrice;
+            switch(radiatorType) {
+                case 'aluminum': radiatorsTypeText = 'Алюминиевые'; radiatorUnitPrice = 4500; break;
+                case 'bimetallic': radiatorsTypeText = 'Биметаллические'; radiatorUnitPrice = 6500; break;
+                case 'steel': radiatorsTypeText = 'Стальные'; radiatorUnitPrice = 5500; break;
+            }
+
+            let pipesLength = Math.ceil(area * 0.7);
+            let fittingsCount = Math.ceil(pipesLength * 0.5);
+            let radiatorCost = radiatorsCount * radiatorUnitPrice;
+            let pipeUnitPrice = 250;
+            let fittingUnitPrice = 180;
+            let pipesCost = pipesLength * pipeUnitPrice;
+            let fittingsCost = fittingsCount * fittingUnitPrice;
+
+            let additionalEquipment = 120000;
+            let equipmentCost = heatPumpCost + radiatorCost + additionalEquipment;
+            let materialsCost = pipesCost + fittingsCost;
+            let installationCost = Math.round((equipmentCost + materialsCost) * 0.15);
+            let totalCost = equipmentCost + materialsCost + installationCost;
+
+            function formatNumber(num) {
+                return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+            }
+
+            document.getElementById('heat-load').textContent = heatLoad;
+            document.getElementById('heat-pump-power').textContent = heatPumpPower;
+            document.getElementById('heat-pump-model').textContent = heatPumpModel;
+            document.getElementById('radiators-count').textContent = radiatorsCount;
+            document.getElementById('radiators-type').textContent = radiatorsTypeText;
+            document.getElementById('pipes-length').textContent = pipesLength;
+            
+            let pipeSize = heatPumpPower > 16 ? '32 мм' : '25 мм';
+            document.getElementById('pipes-detail').textContent = `PPR ${pipeSize}`;
+            document.getElementById('fittings-count').textContent = fittingsCount;
+            document.getElementById('fittings-detail').textContent = `PPR ${pipeSize}`;
+
+            document.getElementById('equipment-cost').textContent = formatNumber(equipmentCost);
+            document.getElementById('materials-cost').textContent = formatNumber(materialsCost);
+            document.getElementById('installation-cost').textContent = formatNumber(installationCost);
+            document.getElementById('total-cost').innerHTML = formatNumber(totalCost) + ' <span class="currency">₽</span>';
+
+            window.reportData = {
+                date: new Date().toLocaleDateString('ru-RU'),
+                params: {
+                    area: area + ' м²', height: height + ' м', windows: windows + ' шт',
+                    insulation: insulationText, climate: climateText,
+                    heatLoad: heatLoad + ' кВт', heatPumpPower: heatPumpPower + ' кВт',
+                    heatPumpModel: heatPumpModel, radiatorType: radiatorsTypeText
+                },
+                costs: [
+                    { name: 'Тепловой насос', desc: heatPumpModel, qty: '1', price: heatPumpCost, total: heatPumpCost },
+                    { name: 'Радиаторы', desc: radiatorsTypeText, qty: radiatorsCount, price: radiatorUnitPrice, total: radiatorCost },
+                    { name: 'Трубы PPR', desc: pipeSize, qty: pipesLength, price: pipeUnitPrice, total: pipesCost },
+                    { name: 'Фитинги PPR', desc: pipeSize, qty: fittingsCount, price: fittingUnitPrice, total: fittingsCost },
+                    { name: 'Доп. оборудование', desc: 'Комплект', qty: '1', price: additionalEquipment, total: additionalEquipment },
+                    { name: 'Монтаж', desc: 'Работы', qty: '1', price: installationCost, total: installationCost }
+                ],
+                total: totalCost
+            };
+        }
+
+        function showDetailedReport() {
+            const modal = document.getElementById('reportModal');
+            const reportBody = document.getElementById('reportBody');
+            const reportParams = document.getElementById('reportParams');
+            const reportTotal = document.getElementById('reportTotal');
+
+            if (!window.reportData) calculate();
+
+            const data = window.reportData;
+
+            reportParams.innerHTML = `
+                <div class="params-grid">
+                    <div class="param-item"><span>Площадь:</span><span>${data.params.area}</span></div>
+                    <div class="param-item"><span>Высота:</span><span>${data.params.height}</span></div>
+                    <div class="param-item"><span>Окна:</span><span>${data.params.windows}</span></div>
+                    <div class="param-item"><span>Утепление:</span><span>${data.params.insulation}</span></div>
+                    <div class="param-item"><span>Климат:</span><span>${data.params.climate}</span></div>
+                    <div class="param-item"><span>Нагрузка:</span><span>${data.params.heatLoad}</span></div>
+                </div>
+            `;
+
+            reportBody.innerHTML = data.costs.map(item => `
+                <tr>
+                    <td>${item.name}<br><small>${item.desc}</small></td>
+                    <td>${item.qty}</td>
+                    <td>${formatNumber(item.price)} ₽</td>
+                    <td>${formatNumber(item.total)} ₽</td>
+                </tr>
+            `).join('');
+
+            reportTotal.textContent = formatNumber(data.total) + ' ₽';
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            document.getElementById('reportModal').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        function downloadPDF() {
+            if (!window.reportData) calculate();
+            const data = window.reportData;
+            
+            const printContent = `
+                <html>
+                <head><meta charset="UTF-8"><title>Отчет ТеплоКальк</title>
+                <style>body{font-family:Arial;padding:20px}table{border-collapse:collapse;width:100%}th{background:#0066ff;color:white;padding:10px}td{padding:8px;border-bottom:1px solid #ddd}</style>
+                </head>
+                <body>
+                    <h2>ТеплоКальк - Отчет по затратам</h2>
+                    <p>Дата: ${data.date}</p>
+                    <table>
+                        <tr><th>Наименование</th><th>Кол-во</th><th>Цена</th><th>Сумма</th></tr>
+                        ${data.costs.map(item => `<tr><td>${item.name} (${item.desc})</td><td>${item.qty}</td><td>${formatNumber(item.price)} ₽</td><td>${formatNumber(item.total)} ₽</td></tr>`).join('')}
+                        <tr><td colspan="3"><strong>ИТОГО:</strong></td><td><strong>${formatNumber(data.total)} ₽</strong></td></tr>
+                    </table>
+                </body>
+                </html>
+            `;
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(printContent);
+            printWindow.document.close();
+            printWindow.print();
+        }
+
+        function downloadPDFFromModal() {
+            downloadPDF();
+            closeModal();
+        }
+
+        function downloadExcel() {
+            if (!window.reportData) calculate();
+            generateExcel();
+        }
+
+        function downloadExcelFromModal() {
+            generateExcel();
+            closeModal();
+        }
+
+        function generateExcel() {
+            const data = window.reportData;
+            const wb = XLSX.utils.book_new();
+            
+            const summaryData = [
+                ['ТеплоКальк - Отчет по затратам'],
+                ['Дата', data.date],
+                [],
+                ['Параметр', 'Значение'],
+                ['Площадь', data.params.area],
+                ['Высота', data.params.height],
+                ['Окна', data.params.windows],
+                ['Утепление', data.params.insulation],
+                ['Климат', data.params.climate],
+                ['Нагрузка', data.params.heatLoad]
+            ];
+            
+            const specData = [
+                ['Наименование', 'Описание', 'Кол-во', 'Цена', 'Сумма'],
+                ...data.costs.map(item => [item.name, item.desc, item.qty, item.price, item.total]),
+                [],
+                ['ИТОГО:', '', '', '', data.total]
+            ];
+            
+            const ws1 = XLSX.utils.aoa_to_sheet(summaryData);
+            const ws2 = XLSX.utils.aoa_to_sheet(specData);
+            
+            XLSX.utils.book_append_sheet(wb, ws1, 'Сводка');
+            XLSX.utils.book_append_sheet(wb, ws2, 'Спецификация');
+            
+            XLSX.writeFile(wb, `TeploCalc_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        function formatNumber(num) {
+            return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+        }
+
+        window.onload = calculate;
+
+        document.querySelectorAll('input, select').forEach(el => {
+            el.addEventListener('input', calculate);
+            el.addEventListener('change', calculate);
+        });
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('reportModal');
+            if (event.target === modal) closeModal();
+        };
+
+        // Обработка свайпа для закрытия модального окна на мобильных
+        let touchstartX = 0;
+        let touchendX = 0;
+        
+        document.getElementById('reportModal').addEventListener('touchstart', e => {
+            touchstartX = e.changedTouches[0].screenX;
+        });
+        
+        document.getElementById('reportModal').addEventListener('touchend', e => {
+            touchendX = e.changedTouches[0].screenX;
+            if (touchendX < touchstartX - 100) closeModal(); // свайп влево
+        });
+    </script>
+</body>
+</html>
